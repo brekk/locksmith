@@ -19,15 +19,15 @@
       "description": "command line flag processing"
     },
     {
-      "minVersion": "0.0.7",
+      "minVersion": "0.2.0",
       "name": "study",
-      "url": "https://github.com/brekk/study/archive/refs/tags/v0.0.7.zip",
+      "url": "https://github.com/brekk/study/archive/refs/tags/v0.2.0.zip",
       "description": "table-driven testing"
     },
     {
-      "minVersion": "0.3.1",
+      "minVersion": "1.0.4",
       "name": "party-bus",
-      "url": "https://github.com/brekk/party-bus/archive/refs/tags/v0.3.1.zip",
+      "url": "https://github.com/brekk/party-bus/archive/refs/tags/v1.0.4.zip",
       "description": "logging for madlib"
     },
     {

@@ -1,0 +1,2 @@
+versionOne :: String -> String -> String
+export versionOne = (a, b) => a ++ b

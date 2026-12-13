@@ -149,7 +149,7 @@ serialize = ({ madlibDotJson, versionDotLock, cwd }) => (filePair) => where(file
           rel(cwd),
           File.write($, VersionLock.write(versionLock)),
           Wish.mapRej(Fn.always("Unable to write version.lock")),
-          chain((_) => hashDir(".")),
+          chain((_) => hashDir(cwd)),
           chain(
             (hash) => pipe(
               rel(cwd),
