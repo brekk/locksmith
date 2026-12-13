@@ -1,17 +1,21 @@
 {
-  "buildHash": "2e439dfda9803c16b15aeb2c5fa2f345",
+  "buildHash": "433b542d40442f6915616065a5352e46",
   "jsApi": {
     "apiInstances": [],
     "apiAliases": {},
     "apiInterfaces": {},
-    "apiNames": {},
+    "apiNames": {
+      "versionOne": "String -> String -> String"
+    },
     "apiTypes": {}
   },
   "llvmApi": {
     "apiInstances": [],
     "apiAliases": {},
     "apiInterfaces": {},
-    "apiNames": {},
+    "apiNames": {
+      "versionOne": "String -> String -> String"
+    },
     "apiTypes": {}
   },
   "versionHash": "25e64aa754c310d45c1e084d574c1bb0"
