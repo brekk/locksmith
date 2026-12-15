@@ -1,5 +1,5 @@
 {
-  "lockfileVersion": 1,
+  "lockfileVersion": 2,
   "packages": {
     "https://github.com/brekk/dye/archive/refs/tags/v0.0.11.zip": {
       "buildHash": "05b74a50ac6c4456e174a345e8f134de",
@@ -38,5 +38,6 @@
       "version": "0.0.7",
       "versionHash": "18674886c733b8b107f76ff083ead6ea"
     }
-  }
+  },
+  "resolutions": {}
 }

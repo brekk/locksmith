@@ -9,32 +9,32 @@
     {
       "minVersion": "3.0.0",
       "url": "https://github.com/brekk/shroud/archive/refs/tags/v3.0.0.zip",
-      "name": "shroud",
-      "description": "process wrapping for executables"
+      "description": "shroud"
     },
     {
       "minVersion": "0.1.5",
       "url": "https://github.com/brekk/ensign/archive/refs/tags/v0.1.5.zip",
-      "name": "ensign",
-      "description": "command line flag processing"
+      "description": "ensign"
     },
     {
       "minVersion": "0.2.0",
-      "name": "study",
-      "url": "https://github.com/brekk/study/archive/refs/tags/v0.2.0.zip",
-      "description": "table-driven testing"
+      "description": "study",
+      "url": "https://github.com/brekk/study/archive/refs/tags/v0.2.0.zip"
     },
     {
       "minVersion": "1.0.4",
-      "name": "party-bus",
-      "url": "https://github.com/brekk/party-bus/archive/refs/tags/v1.0.4.zip",
-      "description": "logging for madlib"
+      "description": "party-bus",
+      "url": "https://github.com/brekk/party-bus/archive/refs/tags/v1.0.4.zip"
     },
     {
-      "minVersion": "0.6.0",
-      "name": "mad-at-json",
-      "url": "https://github.com/brekk/mad-at-json/archive/refs/tags/v0.6.0.zip",
-      "description": "core madlib file parsing"
+      "minVersion": "0.8.0",
+      "description": "mad-at-json",
+      "url": "https://github.com/brekk/mad-at-json/archive/refs/tags/v0.8.0.zip"
+    },
+    {
+      "minVersion": "0.0.1",
+      "description": "bespoke",
+      "url": "https://github.com/brekk/bespoke/archive/refs/tags/v0.0.1.zip"
     }
   ]
 }

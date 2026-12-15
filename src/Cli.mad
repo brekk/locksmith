@@ -125,7 +125,7 @@ renderHelp = (useColor, flags) => {
   fn = (useColor ? EPrint.printLegendWithColor : EPrint.printLegend)
   return "locksmith\nthe feature flag that madlib package should have\n\n" ++ fn(flags)
 }
-rel = (cwd, x) => pipe(
+relative = (cwd, x) => pipe(
   List.append($, [cwd]),
   Path.joinPath,
 )(x)
@@ -138,41 +138,44 @@ hashDir = pipe(
 )
 alias GreasedLock = #[MadlibJson.MadlibDotJson, VersionLock.VersionDotLock]
 serialize :: LocksmithState -> GreasedLock -> Wish String GreasedLock
-serialize = ({ madlibDotJson, versionDotLock, cwd }) => (filePair) => where(filePair) {
-  #[madJson, versionLock] =>
-    pipe(
-      rel(cwd),
-      File.write($, MadlibJson.write(madJson)),
-      Wish.mapRej(Fn.always("Unable to write madlib.json")),
-      chain(
-        (_) => pipe(
-          rel(cwd),
-          File.write($, VersionLock.write(versionLock)),
-          Wish.mapRej(Fn.always("Unable to write version.lock")),
-          chain((_) => hashDir(cwd)),
-          chain(
-            (hash) => pipe(
-              rel(cwd),
-              Log.tapped.locksmith("processing?", (x) => #[x, versionLock, hash]),
-              File.write($, VersionLock.write({ ...versionLock, versionHash: hash })),
-              Wish.mapRej(Fn.always("Unable to write version.lock")),
-            )(versionDotLock),
-          ),
-        )(versionDotLock),
-      ),
-      map(Fn.always(filePair)),
-    )(madlibDotJson)
+serialize = ({ madlibDotJson, versionDotLock, cwd }) => (filePair) => {
+  rel = relative(cwd)
+  return where(filePair) {
+    #[madJson, versionLock] =>
+      pipe(
+        rel,
+        File.write($, MadlibJson.write(madJson)),
+        Wish.mapRej(Fn.always("Unable to write madlib.json")),
+        chain(
+          (_) => pipe(
+            rel,
+            File.write($, VersionLock.write(versionLock)),
+            Wish.mapRej(Fn.always("Unable to write version.lock")),
+            chain((_) => hashDir(cwd)),
+            chain(
+              (hash) => pipe(
+                rel,
+                Log.tapped.locksmith("processing?", (x) => #[x, versionLock, hash]),
+                File.write($, VersionLock.write({ ...versionLock, versionHash: hash })),
+                Wish.mapRej(Fn.always("Unable to write updated version.lock")),
+              )(versionDotLock),
+            ),
+          )(versionDotLock),
+        ),
+        map(Fn.always(filePair)),
+      )(madlibDotJson)
+  }
 }
 // runLocksmith :: LocksmithState -> Wish String String
 runLocksmith = (conf) => do {
   { madlibDotJson, versionDotLock, cwd, setVersion, dryRunOnly, automatic: beHelpful } = conf
-  relative = rel(cwd)
+  rel = relative(cwd)
   loadRelativeVersionLock = pipe(
-    relative,
+    rel,
     VersionLock.load,
   )
   madlibJson <- pipe(
-    relative,
+    rel,
     MadlibJson.load,
     map(Log.env.config("madlib.json")),
     Wish.mapRej(Fn.always("BARF?")),
