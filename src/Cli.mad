@@ -7,6 +7,7 @@ import Json from "Json"
 import List from "List"
 import Maybe from "Maybe"
 import { Just } from "Maybe"
+import String from "String"
 import Wish from "Wish"
 
 import Ensign from "ensign"
@@ -24,6 +25,8 @@ import Log from "@/Log"
 
 
 
+EOL :: String
+EOL = "\n"
 export FLAGS = [
   Declared.flagBoolean("help", ["h"], "This text you're reading!"),
   Declared.flagBoolean("color", ["K"], "Control whether color is active"),
@@ -136,7 +139,19 @@ hashDir = pipe(
   map(Log.env.locksmith("hash!")),
   Wish.mapRej(.stderr),
 )
+formatJson = (path) => pipe(
+  Log.env.format("formatting json for"),
+  List.append($, ["--ascii-output", "."]),
+  Shroud.cover("jq"),
+  Wish.mapRej((_) => "Unable to read " ++ path),
+)(path)
+badPath = (x) => Wish.mapRej(Fn.always(x))
 alias GreasedLock = #[MadlibJson.MadlibDotJson, VersionLock.VersionDotLock]
+formatJsonAtPath = (path, formatted) => pipe(
+  Log.tapped.format("RAW formatted path: " ++ path, (x) => "|" ++ x ++ "|"),
+  File.write(path),
+  badPath("Unable to write " ++ path ++ " the second time"),
+)(String.trim(formatted) ++ EOL)
 serialize :: LocksmithState -> GreasedLock -> Wish String GreasedLock
 serialize = ({ madlibDotJson, versionDotLock, cwd }) => (filePair) => {
   rel = relative(cwd)
@@ -145,12 +160,27 @@ serialize = ({ madlibDotJson, versionDotLock, cwd }) => (filePair) => {
       pipe(
         rel,
         File.write($, MadlibJson.write(madJson)),
-        Wish.mapRej(Fn.always("Unable to write madlib.json")),
+        badPath("Unable to write madlib.json"),
+        chain(
+          (_) => pipe(
+            formatJson,
+            map(.stdout),
+            badPath("Unable to format madlib.json"),
+          )(madlibDotJson),
+        ),
+        chain(formatJsonAtPath(madlibDotJson)),
         chain(
           (_) => pipe(
             rel,
             File.write($, VersionLock.write(versionLock)),
             Wish.mapRej(Fn.always("Unable to write version.lock")),
+            chain(
+              (_) => pipe(
+                formatJson,
+                map(.stdout),
+                chain(formatJsonAtPath(versionDotLock)),
+              )(versionDotLock),
+            ),
             chain((_) => hashDir(cwd)),
             chain(
               (hash) => pipe(
@@ -160,6 +190,13 @@ serialize = ({ madlibDotJson, versionDotLock, cwd }) => (filePair) => {
                 Wish.mapRej(Fn.always("Unable to write updated version.lock")),
               )(versionDotLock),
             ),
+            // chain(
+            //   (_) => pipe(
+            //     formatJson,
+            //     map(.stdout),
+            //     chain(formatJsonAtPath(versionDotLock)),
+            //   )(versionDotLock),
+            // ),
           )(versionDotLock),
         ),
         map(Fn.always(filePair)),
@@ -178,7 +215,7 @@ runLocksmith = (conf) => do {
     rel,
     MadlibJson.load,
     map(Log.env.config("madlib.json")),
-    Wish.mapRej(Fn.always("BARF?")),
+    Wish.mapRej(Fn.always("Unable to read madlib.json")),
   )(madlibDotJson)
   versionJson <- pipe(
     loadRelativeVersionLock,
@@ -187,17 +224,16 @@ runLocksmith = (conf) => do {
       !dryRunOnly && beHelpful
         ? (_) => pipe(
           Shroud.cover("madlib"),
-          Wish.mapRej(Fn.always("BARF?")),
+          Wish.mapRej(Fn.always("Unable to read version.lock")),
           chain((_) => loadRelativeVersionLock(versionDotLock)),
         )(["package"])
         : Wish.bad,
     ),
   )(versionDotLock)
-  Log.env.config("smetversion", setVersion)
   version :: Maybe Version
   version = pipe(
     scan,
-    Log.env.config("VERSION!"),
+    Log.env.config("version parsed"),
   )(setVersion ?? "")
   return where(version) {
     Just(_v) =>
@@ -255,7 +291,6 @@ main = (args) => {
         runLocksmith,
       ),
     ),
-    map(Log.env.locksmith("hooray")),
     Wish.fulfill((bad) => { IO.pTrace("no", bad) }, (good) => { IO.put(good) }),
   )(args)
 }
