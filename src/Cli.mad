@@ -156,7 +156,7 @@ serialize = ({ madlibDotJson, versionDotLock, cwd }) => (filePair) => {
               (hash) => pipe(
                 rel,
                 Log.tapped.locksmith("processing?", (x) => #[x, versionLock, hash]),
-                File.write($, VersionLock.write({ ...versionLock, versionHash: hash })),
+                File.write($, VersionLock.write({ ...versionLock, buildHash: hash })),
                 Wish.mapRej(Fn.always("Unable to write updated version.lock")),
               )(versionDotLock),
             ),
