@@ -4,20 +4,17 @@ import File from "File"
 import Path from "FilePath"
 import Fn from "Function"
 import IO from "IO"
-import Json from "Json"
+import {} from "Json"
 import List from "List"
 import Maybe from "Maybe"
 import { Just } from "Maybe"
-import Process from "Process"
 import String from "String"
 import Wish from "Wish"
 
-import Ensign from "ensign"
 import Declaration from "ensign/Declared"
 import Declared from "ensign/Declared/Flags"
 import EPrint from "ensign/Declared/Print"
 import Flags from "ensign/Flags"
-import Constants from "mad-at-json/Constants"
 import MadlibJson from "mad-at-json/MadlibDotJson"
 import Version from "mad-at-json/Version"
 import VersionLock from "mad-at-json/VersionDotLock"
@@ -196,6 +193,8 @@ serialize = ({ madlibDotJson, versionDotLock, cwd }) => (filePair) => {
                 Wish.mapRej(Fn.always("Unable to write updated version.lock")),
               )(versionDotLock),
             ),
+            // this can get restored when the newline problem is resolved
+            // slash, we should probably fix the existing upstream as well
             // chain(
             //   (_) => pipe(
             //     formatJson,
@@ -209,6 +208,11 @@ serialize = ({ madlibDotJson, versionDotLock, cwd }) => (filePair) => {
       )(madlibDotJson)
   }
 }
+autoPack = (cwd, lockPath, _) => pipe(
+  Shroud.coverWith({ cwd, env: Dict.empty }, Shroud.littleDeath, "madlib"),
+  Wish.mapRej(Fn.always("Unable to read version.lock")),
+  chain((_) => VersionLock.load(lockPath)),
+)(["package"])
 // runLocksmith :: LocksmithState -> Wish String String
 runLocksmith = (conf) => do {
   { madlibDotJson, versionDotLock, cwd, setVersion, dryRunOnly, automatic: beHelpful } = conf
@@ -223,15 +227,7 @@ runLocksmith = (conf) => do {
   versionJson <- pipe(
     VersionLock.load,
     map(Log.env.config("version.lock")),
-    Wish.chainRej(
-      !dryRunOnly && beHelpful
-        ? (_) => pipe(
-          Shroud.coverWith({ cwd, env: Dict.empty }, Shroud.littleDeath, "madlib"),
-          Wish.mapRej(Fn.always("Unable to read version.lock")),
-          chain((_) => VersionLock.load(lockPath)),
-        )(["package"])
-        : Wish.bad,
-    ),
+    Wish.chainRej(!dryRunOnly && beHelpful ? autoPack(cwd, lockPath) : Wish.bad),
   )(lockPath)
   version :: Maybe Version
   version = pipe(

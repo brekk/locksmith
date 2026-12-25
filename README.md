@@ -26,10 +26,9 @@ locksmith --version 0.1.1 --dry-run
 ## What it does
 
 1. Writes the expected version to `madlib.json`.
-2. Updates `versionHash` and `buildHash` in `version.lock`.
+2. Updates `versionHash` and `buildHash` in `version.lock` and re-runs `madlib package`.
 
-It does not regenerate `jsApi` or `llvmApi`, or check the version against
-your API changes.
+See also: [EOF bug]() belwo
 
 ## Options
 
