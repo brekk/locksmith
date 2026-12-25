@@ -30,6 +30,12 @@ EOL = "\n"
 export FLAGS = [
   Declared.flagBoolean("help", ["h"], "This text you're reading!"),
   Declared.flagBoolean("color", ["K"], "Control whether color is active"),
+  Declared.flagBoolean("show-version", [], "Print the current version of `locksmith`"),
+  Declared.flagBoolean(
+    "rerun",
+    ["R"],
+    "Re-run locksmith against the current version number in `madlib.json`",
+  ),
   Declared.flagString(
     "set-version",
     ["version", "V"],
@@ -50,13 +56,16 @@ alias LocksmithState = {
   cwd :: String,
   dryRunOnly :: Boolean,
   madlibDotJson :: String,
+  rerun :: Boolean,
   setVersion :: Maybe.Maybe String,
   showHelp :: Boolean,
+  showVersion :: Boolean,
   useColor :: Boolean,
   versionDotLock :: String,
 }
 DEFAULT_STATE :: LocksmithState
 export DEFAULT_STATE = {
+  rerun: false,
   useColor: true,
   cwd: ".",
   madlibDotJson: "./madlib.json",
@@ -65,6 +74,7 @@ export DEFAULT_STATE = {
   setVersion: Maybe.Nothing,
   dryRunOnly: false,
   automatic: true,
+  showVersion: false,
 }
 processFlagState :: LocksmithState
   -> (LocksmithState -> Flags.Flag -> #[Boolean, LocksmithState])
@@ -113,6 +123,8 @@ captureTheFlag = (state, flag) => where(flag) {
       #[true, { ...state, showHelp: v }]
     } else if (k == "color") {
       #[false, { ...state, useColor: v }]
+    } else if (k == "rerun") {
+      #[false, { ...state, rerun: v }]
     } else if (k == "dry-run") {
       #[false, { ...state, dryRunOnly: v }]
     } else if (k == "auto") {
@@ -215,59 +227,67 @@ autoPack = (cwd, lockPath, _) => pipe(
 )(["package"])
 // runLocksmith :: LocksmithState -> Wish String String
 runLocksmith = (conf) => do {
-  { madlibDotJson, versionDotLock, cwd, setVersion, dryRunOnly, automatic: beHelpful } = conf
-  rel = relative(cwd)
-  madlibPath = rel(madlibDotJson)
-  lockPath = rel(versionDotLock)
-  madlibJson <- pipe(
-    MadlibJson.load,
-    map(Log.env.config("madlib.json")),
-    Wish.mapRej(Fn.always("Unable to read madlib.json")),
-  )(madlibPath)
-  versionJson <- pipe(
-    VersionLock.load,
-    map(Log.env.config("version.lock")),
-    Wish.chainRej(!dryRunOnly && beHelpful ? autoPack(cwd, lockPath) : Wish.bad),
-  )(lockPath)
-  version :: Maybe Version
-  version = pipe(
-    scan,
-    Log.env.config("version parsed"),
-  )(setVersion ?? "")
-  return where(version) {
-    Just(_v) =>
-      do {
-        versionHash = Version.hash(_v)
-        mad2json = { ...madlibJson, version: _v }
-        ver2json = { ...versionJson, versionHash }
-        return if (dryRunOnly) {
-          Wish.good(
-            "Dry run mode! No changes. Proposed changes:\n"
-              ++ "\n  madlib.json"
-              ++ "\n     - version: "
-              ++ IO.red(Version.showVersion(madlibJson.version))
-              ++ " ➡ "
-              ++ IO.green(Version.showVersion(_v))
-              ++ "\n  version.lock"
-              ++ "\n     - buildHash: "
-              ++ IO.red(versionJson.buildHash)
-              ++ " ➡ ???"
-              ++ "\n     - versionHash: "
-              ++ IO.red(versionJson.versionHash)
-              ++ " ➡ "
-              ++ IO.green(versionHash)
-              ++ "\n",
-          )
-        } else {
-          pipe(
-            serialize(conf),
-            map(Fn.always("Updated madlib.json and version.lock")),
-          )(#[mad2json, ver2json])
+  { showVersion, rerun, cwd, setVersion, dryRunOnly, automatic: beHelpful } = conf
+  if (showVersion) {
+    of("locksmith@" ++ VERSION)
+  } else do {
+    rel = relative(cwd)
+    madlibPath = rel(conf.madlibDotJson)
+    lockPath = rel(conf.versionDotLock)
+    madlibJson <- pipe(
+      MadlibJson.load,
+      map(Log.env.config("madlib.json")),
+      Wish.mapRej(Fn.always("Unable to read madlib.json")),
+    )(madlibPath)
+    versionJson <- pipe(
+      VersionLock.load,
+      map(Log.env.config("version.lock")),
+      Wish.chainRej(!dryRunOnly && beHelpful ? autoPack(cwd, lockPath) : Wish.bad),
+    )(lockPath)
+    vv = madlibJson.version
+    // if it's a rerun, we don't need a version
+    version :: Maybe Version
+    version = rerun
+      ? Just(vv)
+      : pipe(
+        scan,
+        Log.env.config("version parsed"),
+      )(setVersion ?? "")
+    return where(version) {
+      Just(_v) =>
+        do {
+          versionHash = Version.hash(_v)
+          mad2json = { ...madlibJson, version: _v }
+          ver2json = { ...versionJson, versionHash }
+          return if (dryRunOnly) {
+            Wish.good(
+              "Dry run mode! No changes. Proposed changes:\n"
+                ++ "\n  madlib.json"
+                ++ "\n     - version: "
+                ++ IO.red(Version.showVersion(vv))
+                ++ " ➡ "
+                ++ IO.green(Version.showVersion(_v))
+                ++ "\n  version.lock"
+                ++ "\n     - buildHash: "
+                ++ IO.red(versionJson.buildHash)
+                ++ " ➡ ???"
+                ++ "\n     - versionHash: "
+                ++ IO.red(versionJson.versionHash)
+                ++ " ➡ "
+                ++ IO.green(versionHash)
+                ++ "\n",
+            )
+          } else {
+            pipe(
+              serialize(conf),
+              map(Fn.always("Updated madlib.json and version.lock")),
+            )(#[mad2json, ver2json])
+          }
         }
-      }
 
-    _ =>
-      Wish.bad("Version required!")
+      _ =>
+        Wish.bad("Version required!")
+    }
   }
 }
 main = (args) => {
@@ -278,7 +298,7 @@ main = (args) => {
     Log.env.locksmith("parsed"),
     map(processFlagState(DEFAULT_STATE, captureTheFlag)),
     Either.fromRight(DEFAULT_STATE),
-    Log.env.locksmith("processed"),
+    Log.env.locksmith("config"),
     of,
     chain(
       Fn.ifElse(
@@ -290,6 +310,6 @@ main = (args) => {
         runLocksmith,
       ),
     ),
-    Wish.fulfill((bad) => { IO.pTrace("no", bad) }, (good) => { IO.put(good) }),
+    Wish.fulfill((bad) => { IO.pTrace("Something went wrong", bad) }, (good) => { IO.put(good) }),
   )(args)
 }
