@@ -7,7 +7,7 @@ Run `locksmith --version 1.2.3` where `1.2.3` is the version of your next releas
 
 
 [![Madlib Project Badge](https://img.shields.io/badge/madlib-purple?logo=github&logoSize=auto)](//github.com/madlib-lang/madlib) <!-- $MADLIB.projectBadge -->
-[![locksmith v0.2.0](https://img.shields.io/badge/v0.2.0-purple?label=version)](//github.com/brekk/locksmith) <!-- $MADLIB.json.version -->
+[![locksmith v0.3.0](https://img.shields.io/badge/v0.3.0-purple?label=version)](//github.com/brekk/locksmith) <!-- $MADLIB.json.version -->
 
 ---
 
