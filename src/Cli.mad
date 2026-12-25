@@ -123,6 +123,8 @@ captureTheFlag = (state, flag) => where(flag) {
       #[true, { ...state, showHelp: v }]
     } else if (k == "color") {
       #[false, { ...state, useColor: v }]
+    } else if (k == "show-version") {
+      #[false, { ...state, showVersion: v }]
     } else if (k == "rerun") {
       #[false, { ...state, rerun: v }]
     } else if (k == "dry-run") {
@@ -138,10 +140,7 @@ captureTheFlag = (state, flag) => where(flag) {
 }
 renderHelp = (useColor, flags) => {
   fn = (useColor ? EPrint.printLegendWithColor : EPrint.printLegend)
-  return "locksmith \n"
-    ++ VERSION
-    ++ "\nthe feature flag that madlib package should have\n\n"
-    ++ fn(flags)
+  return "locksmith@" ++ VERSION ++ "\nmake madlib lockfiles friendlier\n\n" ++ fn(flags)
 }
 relative = (cwd, x) => pipe(
   List.append($, [cwd]),
@@ -228,7 +227,7 @@ autoPack = (cwd, lockPath, _) => pipe(
 // runLocksmith :: LocksmithState -> Wish String String
 runLocksmith = (conf) => do {
   { showVersion, rerun, cwd, setVersion, dryRunOnly, automatic: beHelpful } = conf
-  if (showVersion) {
+  return if (showVersion) {
     of("locksmith@" ++ VERSION)
   } else do {
     rel = relative(cwd)
