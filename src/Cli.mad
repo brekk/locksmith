@@ -1,3 +1,4 @@
+import Dict from "Dictionary"
 import Either from "Either"
 import File from "File"
 import Path from "FilePath"
@@ -7,6 +8,7 @@ import Json from "Json"
 import List from "List"
 import Maybe from "Maybe"
 import { Just } from "Maybe"
+import Process from "Process"
 import String from "String"
 import Wish from "Wish"
 
@@ -22,6 +24,7 @@ import VersionLock from "mad-at-json/VersionDotLock"
 import Shroud from "shroud"
 
 import Log from "@/Log"
+import { VERSION } from "@/Version"
 
 
 
@@ -97,9 +100,9 @@ captureTheFlag = (state, flag) => where(flag) {
   Flags.Flag(k, v) =>
     if (k == "cwd") {
       #[false, { ...state, cwd: v }]
-    } else if (k == "madlib-dot-json") {
+    } else if (k == "madlib") {
       #[false, { ...state, madlibDotJson: v }]
-    } else if (k == "version-dot-lock") {
+    } else if (k == "version-lock") {
       #[false, { ...state, versionDotLock: v }]
     } else if (k == "set-version") {
       #[false, { ...state, setVersion: Maybe.Just(v) }]
@@ -126,7 +129,10 @@ captureTheFlag = (state, flag) => where(flag) {
 }
 renderHelp = (useColor, flags) => {
   fn = (useColor ? EPrint.printLegendWithColor : EPrint.printLegend)
-  return "locksmith\nthe feature flag that madlib package should have\n\n" ++ fn(flags)
+  return "locksmith \n"
+    ++ VERSION
+    ++ "\nthe feature flag that madlib package should have\n\n"
+    ++ fn(flags)
 }
 relative = (cwd, x) => pipe(
   List.append($, [cwd]),
@@ -207,29 +213,26 @@ serialize = ({ madlibDotJson, versionDotLock, cwd }) => (filePair) => {
 runLocksmith = (conf) => do {
   { madlibDotJson, versionDotLock, cwd, setVersion, dryRunOnly, automatic: beHelpful } = conf
   rel = relative(cwd)
-  loadRelativeVersionLock = pipe(
-    rel,
-    VersionLock.load,
-  )
+  madlibPath = rel(madlibDotJson)
+  lockPath = rel(versionDotLock)
   madlibJson <- pipe(
-    rel,
     MadlibJson.load,
     map(Log.env.config("madlib.json")),
     Wish.mapRej(Fn.always("Unable to read madlib.json")),
-  )(madlibDotJson)
+  )(madlibPath)
   versionJson <- pipe(
-    loadRelativeVersionLock,
+    VersionLock.load,
     map(Log.env.config("version.lock")),
     Wish.chainRej(
       !dryRunOnly && beHelpful
         ? (_) => pipe(
-          Shroud.cover("madlib"),
+          Shroud.coverWith({ cwd, env: Dict.empty }, Shroud.littleDeath, "madlib"),
           Wish.mapRej(Fn.always("Unable to read version.lock")),
-          chain((_) => loadRelativeVersionLock(versionDotLock)),
+          chain((_) => VersionLock.load(lockPath)),
         )(["package"])
         : Wish.bad,
     ),
-  )(versionDotLock)
+  )(lockPath)
   version :: Maybe Version
   version = pipe(
     scan,

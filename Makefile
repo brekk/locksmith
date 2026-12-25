@@ -11,6 +11,9 @@ $(BUILD_DIR)/$(EXEC): $(SRC_DIR)/*.mad
 version.lock:
 	madlib install
 
+$(SRC_DIR)/Version.mad: madlib.json
+	cat madlib.json | jq ".version" | sed '1s@^@// automatically generated, do not edit manually\nexport VERSION = @' > src/Version.mad
+
 README.md: madlib.json
 	pilcrow -i README.md --repo brekk/locksmith --auto
 
